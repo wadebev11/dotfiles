@@ -8,6 +8,7 @@ import {
 	getAgentDir,
 	isToolCallEventType,
 } from "@earendil-works/pi-coding-agent";
+import { getKeybindings, matchesKey } from "@earendil-works/pi-tui";
 import {
 	CLASSIFIER_MODEL_ID,
 	CLASSIFIER_PROVIDER,
@@ -28,6 +29,8 @@ import {
 
 const MAX_RECENT_USER_REQUESTS = 5;
 const MAX_USER_REQUEST_CHARS = 2_000;
+const ALLOW_AND_MARK_OVERLY_CAUTIOUS = "Allow once and mark overly cautious";
+const OVERLY_CAUTIOUS_ENTRY = "auto-mode-overly-cautious";
 
 interface LoadedRules {
 	rules: RuleSet;
@@ -95,22 +98,77 @@ async function askUser(
 	ctx: ExtensionContext,
 	command: string,
 	note: string,
+	onOverlyCautious?: (explanation?: string) => void,
 ): Promise<{ block: boolean; reason: string } | undefined> {
 	if (!ctx.hasUI) {
 		return { block: true, reason: `Auto mode: ${note}; no UI is available to approve the command` };
 	}
 
-	const choice = await ctx.ui.select(
-		`Auto mode: ${note}\n\n  ${command}\n\nAllow this command to run?`,
-		["Allow once", "Deny"],
-		{ blockedKind: "permission" },
-	);
+	const choices = onOverlyCautious
+		? ["Allow once", ALLOW_AND_MARK_OVERLY_CAUTIOUS, "Deny"]
+		: ["Allow once", "Deny"];
+	const title = `Auto mode: ${note}\n\n  ${command}\n\nAllow this command to run?`;
+
+	// The select dialog has no highlight callback, so track its selection while listening for Tab.
+	let highlightedIndex = 0;
+	let tabPressed = false;
+	const abort = new AbortController();
+	const keybindings = getKeybindings();
+	const unsubscribe = onOverlyCautious
+		? ctx.ui.onTerminalInput((data) => {
+				if (keybindings.matches(data, "tui.select.up") || data === "k") {
+					highlightedIndex = Math.max(0, highlightedIndex - 1);
+					return undefined;
+				}
+				if (keybindings.matches(data, "tui.select.down") || data === "j") {
+					highlightedIndex = Math.min(choices.length - 1, highlightedIndex + 1);
+					return undefined;
+				}
+				if (!matchesKey(data, "tab") || choices[highlightedIndex] !== ALLOW_AND_MARK_OVERLY_CAUTIOUS) {
+					return undefined;
+				}
+				tabPressed = true;
+				abort.abort();
+				return { consume: true };
+			})
+		: undefined;
+
+	let choice: string | undefined;
+	try {
+		choice = await ctx.ui.select(title, choices, {
+			blockedKind: "permission",
+			signal: onOverlyCautious ? abort.signal : undefined,
+		});
+	} finally {
+		unsubscribe?.();
+	}
+
+	if (tabPressed) {
+		const explanation = await ctx.ui.input("Why was Auto mode overly cautious?", "optional note");
+		onOverlyCautious?.(explanation?.trim() || undefined);
+		return undefined;
+	}
+	if (choice === ALLOW_AND_MARK_OVERLY_CAUTIOUS) {
+		onOverlyCautious?.();
+		return undefined;
+	}
 	if (choice === "Allow once") return undefined;
 	return { block: true, reason: "Auto mode: command denied by user" };
 }
 
 function reviewerNote(verdict: ReviewVerdict): string {
 	return `Auto mode: ${verdict.decision} (${verdictSummary(verdict)})`;
+}
+
+function recordOverlyCautious(
+	pi: ExtensionAPI,
+	shell: string,
+	command: string,
+	cwd: string,
+	verdict: ReviewVerdict,
+	explanation?: string,
+): void {
+	pi.appendEntry(OVERLY_CAUTIOUS_ENTRY, { shell, command, cwd, verdict, explanation });
 }
 
 export default function autoModeExtension(pi: ExtensionAPI) {
@@ -159,7 +217,9 @@ export default function autoModeExtension(pi: ExtensionAPI) {
 			return { block: true, reason: reviewerNote(verdict) };
 		}
 		if (verdict.decision === "allow" && verdict.confident) return undefined;
-		return askUser(ctx, command, reviewerNote(verdict));
+		return askUser(ctx, command, reviewerNote(verdict), (explanation) =>
+			recordOverlyCautious(pi, shell, command, ctx.cwd, verdict, explanation),
+		);
 	}
 
 	pi.on("session_start", async (_event, ctx) => {

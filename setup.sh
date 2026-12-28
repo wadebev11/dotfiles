@@ -59,6 +59,16 @@ for skill_dir in "$AIDEV"/skills/*/; do
   link_dotfile "$AIDEV/skills/$skill_name" ~/.claude/skills/"$skill_name"
 done
 
+if [ -L ~/.agents/skills ]; then
+  rm ~/.agents/skills
+  echo "removed old whole-directory symlink at ~/.agents/skills"
+fi
+mkdir -p ~/.agents/skills
+for skill_dir in "$AIDEV"/skills/*/; do
+  skill_name="$(basename "$skill_dir")"
+  link_dotfile "$AIDEV/skills/$skill_name" ~/.agents/skills/"$skill_name"
+done
+
 link_dotfile "$DOTFILES/pi/extensions/auto-mode" ~/.pi/agent/extensions/auto-mode
 
 echo "aidev symlinks finished"

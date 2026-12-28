@@ -157,6 +157,11 @@ test_setup_runs_from_another_directory() {
   assert_contains "$(cat "$HOME/.bashrc")" "set -o vi"
 }
 
+test_agents_skills_are_linked() {
+  "$DOTFILES/setup.sh" > /dev/null
+  assert_eq "$(readlink "$HOME/.agents/skills/wcommit")" "$DOTFILES/aidev/skills/wcommit"
+}
+
 test_auto_mode_extension_is_linked_into_pi() {
   "$DOTFILES/setup.sh" > /dev/null
   assert_eq "$(readlink "$HOME/.pi/agent/extensions/auto-mode")" "$DOTFILES/pi/extensions/auto-mode"

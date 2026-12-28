@@ -9,5 +9,6 @@ An allow rule never matches a command containing shell control operators, backti
 - Rules are whole-command, case-sensitive globs evaluated deny-first, then allow, then ask. Compound shell commands are not parsed.
 - Auto mode is active when the extension loads and resets on for each session. Toggling it off is session-only: explicit allow/deny rules still apply, and everything else asks the user.
 - Classifier failure, timeout, or low confidence never silently allows a command. It falls back to a user prompt, or blocks when no UI exists.
+- An unanswered approval prompt expires after 10 seconds and blocks the command. Waiting indefinitely for a user who has walked away would stall the session; allowing on expiry would turn absence into authorization.
 - The classifier receives the command, cwd, shell, and recent user-authored context. Tool output and file contents are excluded by default because they can carry prompt injection.
 - Global and trusted-project rule files are merged, with deny taking precedence. Project rules are ignored until Pi reports the project as trusted.

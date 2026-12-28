@@ -9,6 +9,7 @@ import {
 	isToolCallEventType,
 } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, matchesKey } from "@earendil-works/pi-tui";
+import { ASK_TIMEOUT_MS, type AskBlock, askOutcome } from "./ask.ts";
 import {
 	CLASSIFIER_MODEL_ID,
 	CLASSIFIER_PROVIDER,
@@ -99,7 +100,7 @@ async function askUser(
 	command: string,
 	note: string,
 	onOverlyCautious?: (explanation?: string) => void,
-): Promise<{ block: boolean; reason: string } | undefined> {
+): Promise<AskBlock | undefined> {
 	if (!ctx.hasUI) {
 		return { block: true, reason: `Auto mode: ${note}; no UI is available to approve the command` };
 	}
@@ -112,7 +113,12 @@ async function askUser(
 	// The select dialog has no highlight callback, so track its selection while listening for Tab.
 	let highlightedIndex = 0;
 	let tabPressed = false;
+	let timedOut = false;
 	const abort = new AbortController();
+	const timeout = setTimeout(() => {
+		timedOut = true;
+		abort.abort();
+	}, ASK_TIMEOUT_MS);
 	const keybindings = getKeybindings();
 	const unsubscribe = onOverlyCautious
 		? ctx.ui.onTerminalInput((data) => {
@@ -137,14 +143,18 @@ async function askUser(
 	try {
 		choice = await ctx.ui.select(title, choices, {
 			blockedKind: "permission",
-			signal: onOverlyCautious ? abort.signal : undefined,
+			signal: abort.signal,
+			timeout: ASK_TIMEOUT_MS,
 		});
 	} finally {
+		clearTimeout(timeout);
 		unsubscribe?.();
 	}
 
 	if (tabPressed) {
-		const explanation = await ctx.ui.input("Why was Auto mode overly cautious?", "optional note");
+		const explanation = await ctx.ui.input("Why was Auto mode overly cautious?", "optional note", {
+			timeout: ASK_TIMEOUT_MS,
+		});
 		onOverlyCautious?.(explanation?.trim() || undefined);
 		return undefined;
 	}
@@ -152,8 +162,7 @@ async function askUser(
 		onOverlyCautious?.();
 		return undefined;
 	}
-	if (choice === "Allow once") return undefined;
-	return { block: true, reason: "Auto mode: command denied by user" };
+	return askOutcome(choice, timedOut);
 }
 
 function reviewerNote(verdict: ReviewVerdict): string {

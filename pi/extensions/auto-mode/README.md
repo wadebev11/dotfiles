@@ -39,10 +39,12 @@ Run `/auto-mode` to toggle Auto mode for the current session. It starts ON for e
 
 While OFF, explicit allow and deny rules still apply. Every other command asks for approval in interactive modes and is blocked when no UI is available.
 
+Approval prompts wait 10 seconds for an answer. If the prompt expires, the command is blocked rather than allowed; the timeout reason is returned to the agent so it can continue without the command.
+
 ## Classifier behavior
 
 The classifier receives the shell, working directory, command, and recent user-authored requests. It does not receive tool output or file contents by default.
 
-Failures, invalid answers, low confidence, and `ask` results fall back to a human prompt. Non-interactive modes block those commands. A 10-second timeout applies to each review.
+Failures, invalid answers, low confidence, and `ask` results fall back to a human prompt. Non-interactive modes block those commands. A 10-second timeout applies to each review and to each approval prompt.
 
 This is a heuristic guardrail, not a security boundary. Review sensitive commands yourself and restrict what Pi can access.

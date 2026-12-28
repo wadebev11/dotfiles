@@ -54,6 +54,21 @@ export function isPromptLeadingSlash(lines: string[], cursorLine: number, tokenS
 	return (lines[0] ?? "").slice(0, tokenStart).trim() === "";
 }
 
+/**
+ * The mid-prompt skill token this extension owns, if the cursor is in one. Prompt-leading slash
+ * commands belong to Pi (for example `/new`), so they stay out of our completion path.
+ */
+export function skillCompletionToken(
+	lines: string[],
+	cursorLine: number,
+	cursorCol: number,
+): SkillToken | undefined {
+	const line = lines[cursorLine] ?? "";
+	const token = extractSkillToken(line.slice(0, cursorCol));
+	if (!token || isPromptLeadingSlash(lines, cursorLine, token.start)) return undefined;
+	return token;
+}
+
 export function replaceSkillToken(
 	lines: string[],
 	cursorLine: number,

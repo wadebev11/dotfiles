@@ -7,9 +7,8 @@ import {
 } from "@earendil-works/pi-tui";
 import {
 	type SkillInfo,
-	extractSkillToken,
-	isPromptLeadingSlash,
 	replaceSkillToken,
+	skillCompletionToken,
 	skillsFromCommands,
 } from "./completion.ts";
 
@@ -36,9 +35,8 @@ function createSkillAutocompleteProvider(
 			cursorCol,
 			options,
 		): Promise<AutocompleteSuggestions | null> {
-			const line = lines[cursorLine] ?? "";
-			const token = extractSkillToken(line.slice(0, cursorCol));
-			if (!token || isPromptLeadingSlash(lines, cursorLine, token.start)) {
+			const token = skillCompletionToken(lines, cursorLine, cursorCol);
+			if (!token) {
 				return current.getSuggestions(lines, cursorLine, cursorCol, options);
 			}
 
@@ -54,17 +52,15 @@ function createSkillAutocompleteProvider(
 		},
 
 		applyCompletion(lines, cursorLine, cursorCol, item, prefix) {
-			const line = lines[cursorLine] ?? "";
-			if (cursorCol < prefix.length || !line.slice(0, cursorCol).endsWith(prefix)) {
+			const token = skillCompletionToken(lines, cursorLine, cursorCol);
+			if (!token || token.prefix !== prefix) {
 				return current.applyCompletion(lines, cursorLine, cursorCol, item, prefix);
 			}
-			return replaceSkillToken(lines, cursorLine, cursorCol, item.value, prefix);
+			return replaceSkillToken(lines, cursorLine, cursorCol, item.value, token.prefix);
 		},
 
 		shouldTriggerFileCompletion(lines, cursorLine, cursorCol) {
-			const line = lines[cursorLine] ?? "";
-			const token = extractSkillToken(line.slice(0, cursorCol));
-			if (token && !isPromptLeadingSlash(lines, cursorLine, token.start)) {
+			if (skillCompletionToken(lines, cursorLine, cursorCol)) {
 				return true;
 			}
 			return current.shouldTriggerFileCompletion?.(lines, cursorLine, cursorCol) ?? true;

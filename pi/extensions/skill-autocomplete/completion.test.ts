@@ -4,6 +4,7 @@ import {
 	extractSkillToken,
 	isPromptLeadingSlash,
 	replaceSkillToken,
+	skillCompletionToken,
 	skillsFromCommands,
 } from "./completion.ts";
 
@@ -48,6 +49,20 @@ test("prompt-leading slash stays with Pi command completion", () => {
 	const prose = ["please review /wcr"];
 	assert.equal(isPromptLeadingSlash(prose, 0, 14), false);
 	assert.equal(isPromptLeadingSlash(["first line", "/wcr"], 1, 0), false);
+});
+
+test("prompt-leading slash command completions stay with Pi", () => {
+	assert.equal(skillCompletionToken(["/new"], 0, 4), undefined);
+	assert.equal(skillCompletionToken(["/new"], 0, 2), undefined);
+	assert.equal(skillCompletionToken(["  /wcr"], 0, 6), undefined);
+});
+
+test("mid-prompt skill tokens remain owned by the extension", () => {
+	assert.deepEqual(skillCompletionToken(["please review /wcr"], 0, 18), {
+		query: "wcr",
+		prefix: "/wcr",
+		start: 14,
+	});
 });
 
 test("completion inserts the plain skill name and preserves following text", () => {

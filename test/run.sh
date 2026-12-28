@@ -167,11 +167,23 @@ test_auto_mode_extension_is_linked_into_pi() {
   assert_eq "$(readlink "$HOME/.pi/agent/extensions/auto-mode")" "$DOTFILES/pi/extensions/auto-mode"
 }
 
+test_skill_autocomplete_extension_is_linked_into_pi() {
+  "$DOTFILES/setup.sh" > /dev/null
+  assert_eq "$(readlink "$HOME/.pi/agent/extensions/skill-autocomplete")" "$DOTFILES/pi/extensions/skill-autocomplete"
+}
+
 test_auto_mode_tests_pass() {
   if ! command -v node > /dev/null; then
     return 0
   fi
   node --test "$DOTFILES"/pi/extensions/auto-mode/*.test.ts > /dev/null
+}
+
+test_skill_autocomplete_tests_pass() {
+  if ! command -v node > /dev/null; then
+    return 0
+  fi
+  node --test "$DOTFILES"/pi/extensions/skill-autocomplete/*.test.ts > /dev/null
 }
 
 failures=0

@@ -70,5 +70,6 @@ for skill_dir in "$AIDEV"/skills/*/; do
 done
 
 link_dotfile "$DOTFILES/pi/extensions/auto-mode" ~/.pi/agent/extensions/auto-mode
+link_dotfile "$DOTFILES/pi/extensions/skill-autocomplete" ~/.pi/agent/extensions/skill-autocomplete
 
 echo "aidev symlinks finished"

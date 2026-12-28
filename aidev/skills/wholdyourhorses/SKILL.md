@@ -1,5 +1,8 @@
 ---
 name: wholdyourhorses
+description:
+  Used while researching a possible change before any code is written. Answers feasibility questions without editing
+  code or implementing the change.
 ---
 
 ## Purpose

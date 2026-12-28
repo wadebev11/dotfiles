@@ -1,5 +1,8 @@
 ---
 name: wsharpen
+description:
+  Used when a request rests on a false premise or misunderstanding. Corrects the premise before answering instead of
+  accepting it.
 ---
 
 ## Purpose

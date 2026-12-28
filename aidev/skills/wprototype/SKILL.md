@@ -17,3 +17,6 @@ up as a spec.
    elements within one approach. This is directed by me and my taste.
 4. Once we've landed on a design I like, write a spec that encapsulates the UX element without implementation details.
    Think design requirements, not code requirements. Send it in the chat for my approval.
+
+Do not add, modify, or run automated tests for prototypes unless I explicitly ask. Verify prototypes in a browser instead
+using the projects defined method for verifying the UI

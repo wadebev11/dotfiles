@@ -12,3 +12,12 @@ The comment lines that fence a managed block. "Opening" and "closing" are used i
 
 **Corrupt managed block**:
 A managed block whose markers are unpaired, duplicated, or in the wrong order. `setup.sh` refuses to touch the file and leaves repair to the user.
+
+**Auto mode**:
+The Pi extension that reviews shell commands before they execute instead of relying only on fixed permission prompts.
+
+**Allow / Ask / Deny**:
+The three outcomes of a shell-command permission rule. Allow executes without classifier review; deny blocks; ask sends the command to the classifier. Commands matching no rule are ask.
+
+**Classifier**:
+The decision model Auto mode uses to review ask-classified shell commands.

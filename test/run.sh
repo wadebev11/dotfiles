@@ -157,6 +157,18 @@ test_setup_runs_from_another_directory() {
   assert_contains "$(cat "$HOME/.bashrc")" "set -o vi"
 }
 
+test_auto_mode_extension_is_linked_into_pi() {
+  "$DOTFILES/setup.sh" > /dev/null
+  assert_eq "$(readlink "$HOME/.pi/agent/extensions/auto-mode")" "$DOTFILES/pi/extensions/auto-mode"
+}
+
+test_auto_mode_tests_pass() {
+  if ! command -v node > /dev/null; then
+    return 0
+  fi
+  node --test "$DOTFILES"/pi/extensions/auto-mode/*.test.ts > /dev/null
+}
+
 failures=0
 for test_name in $(declare -F | awk '$3 ~ /^test_/ { print $3 }'); do
   (

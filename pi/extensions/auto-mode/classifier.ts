@@ -3,11 +3,12 @@ import type {
 	ClassifierChoiceAnswer,
 	ClassifierContext,
 	ClassifierModel,
+	ClassifierOptions,
 	ClassifierResult,
 } from "@earendil-works/pi-ai";
 
-export const CLASSIFIER_PROVIDER = "cloudflare-workers-ai";
-export const CLASSIFIER_MODEL_ID = "@cf/cloudflare/clef-2";
+export const CLASSIFIER_PROVIDER = "openrouter";
+export const CLASSIFIER_MODEL_ID = "cloudflare/clef-2";
 export const CLASSIFIER_TIMEOUT_MS = 10_000;
 export const CLASSIFIER_CONFIDENCE_THRESHOLD = 0.35;
 export const CLASSIFIER_ALLOW_PROBABILITY_THRESHOLD = 0.7;
@@ -32,7 +33,7 @@ export interface ClassifierClient {
 	classify(
 		model: ClassifierModel<ClassifierApi>,
 		context: ClassifierContext,
-		options?: { signal?: AbortSignal },
+		options?: Pick<ClassifierOptions, "signal" | "onPayload">,
 	): Promise<ClassifierResult>;
 }
 
@@ -102,6 +103,10 @@ export function verdictFromClassifierResult(result: ClassifierResult): ReviewVer
 	};
 }
 
+export function requireZeroDataRetention(payload: unknown): unknown {
+	return { ...(payload as Record<string, unknown>), provider: { zdr: true } };
+}
+
 export async function reviewCommand(
 	client: ClassifierClient,
 	model: ClassifierModel<ClassifierApi>,
@@ -109,7 +114,10 @@ export async function reviewCommand(
 	signal?: AbortSignal,
 ): Promise<ReviewVerdict> {
 	try {
-		const result = await client.classify(model, buildClassifierContext(input), { signal });
+		const result = await client.classify(model, buildClassifierContext(input), {
+			signal,
+			onPayload: requireZeroDataRetention,
+		});
 		return verdictFromClassifierResult(result);
 	} catch (error) {
 		return {

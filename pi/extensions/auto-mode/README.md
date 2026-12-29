@@ -1,12 +1,14 @@
 # Pi Auto mode
 
-Reviews shell commands before Pi executes them. Commands matching an explicit `allow` rule run without review, commands matching `deny` are blocked, and everything else goes to Cloudflare Clef 2. The classifier returns allow, deny, or ask; ask falls back to a human prompt.
+Reviews shell commands before Pi executes them. Commands matching an explicit `allow` rule run without review, commands matching `deny` are blocked, and everything else goes to Cloudflare Clef 2 through OpenRouter. The classifier returns allow, deny, or ask; ask falls back to a human prompt.
 
 ## Setup
 
 `setup.sh` links this directory into `~/.pi/agent/extensions/auto-mode`.
 
-Configure a Cloudflare Workers AI credential through `/login` or the environment variables Pi supports for `cloudflare-workers-ai` (`CLOUDFLARE_API_KEY` and `CLOUDFLARE_ACCOUNT_ID`). Auto mode uses `@cf/cloudflare/clef-2`.
+Configure an OpenRouter credential through `/login` or `OPENROUTER_API_KEY`, and add credits to the OpenRouter account. Auto mode uses `cloudflare/clef-2`.
+
+Every request sets `provider.zdr`, so OpenRouter only routes it to zero-data-retention endpoints. Also select **ZDR only** in the [OpenRouter privacy settings](https://openrouter.ai/settings/privacy): the per-request flag alone still permits "Safety Retention" endpoints when the account allows them. Leave **Verified ZDR only** off; Clef 2's only provider is not verified, so that setting blocks every review.
 
 Add rules to:
 

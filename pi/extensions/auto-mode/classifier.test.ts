@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { ClassifierResult } from "@earendil-works/pi-ai";
 import {
+	type ClassifierClient,
 	CLASSIFIER_ALLOW_PROBABILITY_THRESHOLD,
 	CLASSIFIER_CONFIDENCE_THRESHOLD,
 	buildClassifierContext,
@@ -12,9 +13,9 @@ import {
 
 function result(overrides: Partial<ClassifierResult>): ClassifierResult {
 	return {
-		api: "cloudflare-workers-ai-system-one",
-		provider: "cloudflare-workers-ai",
-		model: "@cf/cloudflare/clef-2",
+		api: "typesafe-system-one",
+		provider: "openrouter",
+		model: "cloudflare/clef-2",
 		answers: {},
 		stopReason: "stop",
 		timestamp: 0,
@@ -116,6 +117,25 @@ test("classifier exceptions become ask verdicts rather than escaping into the ag
 		{ shell: "bash", command: "ls", cwd: "/tmp", recentUserRequests: [] },
 	);
 	assert.deepEqual(verdict, { decision: "ask", confident: false, error: "socket closed" });
+});
+
+test("every review requires zero data retention", async () => {
+	let sentPayload: unknown;
+	const client: ClassifierClient = {
+		async classify(model, context, options) {
+			sentPayload = await options?.onPayload?.({ model: model.id, ...context }, model);
+			return choice("allow", 0.9, { allow: 0.92, ask: 0.05, deny: 0.03 });
+		},
+	};
+	await reviewCommand(
+		client,
+		{ id: "cloudflare/clef-2", provider: "openrouter", api: "typesafe-system-one" } as never,
+		{ shell: "bash", command: "ls", cwd: "/tmp", recentUserRequests: [] },
+	);
+	const { model, state, provider } = sentPayload as Record<string, unknown>;
+	assert.equal(model, "cloudflare/clef-2");
+	assert.equal((state as { command: string }).command, "ls");
+	assert.deepEqual(provider, { zdr: true });
 });
 
 test("probability formatting is stable and readable", () => {
